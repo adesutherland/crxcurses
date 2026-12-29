@@ -47,6 +47,7 @@ Note the use of rxvme which includes the crexx standard library.
 - derwin(): Creates a subwindow.
 
 ## Input Handling
+- raw(), noraw(): Enable or disable raw input. In raw mode the application handles control keys such as Ctrl-C, Ctrl-S and Ctrl-Q. Call endwin() before exiting.
 - getch(): Reads a single character from the keyboard.
 - keypad(): Enables the reading of function keys and arrow keys.
 - curs_set(): Sets the visibility of the cursor.

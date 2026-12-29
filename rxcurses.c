@@ -978,7 +978,7 @@ PROCEDURE(rx_endwin)
  */
 PROCEDURE(rx_getch)
 {
-    char character[15]; // utf8 character buffer
+    char character[32]; // UTF-8 scalar or named key, including [SPECIAL-XXXXXXXX]
     int rc;
     // Check for the correct number of arguments
     if( NUM_ARGS != 0) RETURNSIGNAL(SIGNAL_INVALID_ARGUMENTS, "No arguments expected")
@@ -1070,6 +1070,20 @@ PROCEDURE(rx_initscr)
 
     // Initialise the screen
     SETINT(RETURN, (size_t)initscr());
+}
+
+/* Allow full-screen applications to receive control keys such as Ctrl-S,
+ * Ctrl-Q and Ctrl-C instead of terminal flow control or signals. */
+PROCEDURE(rx_raw)
+{
+    if (NUM_ARGS != 0) RETURNSIGNAL(SIGNAL_INVALID_ARGUMENTS, "No arguments expected")
+    if (raw() == ERR) RETURNSIGNAL(SIGNAL_FAILURE, "ncurses raw() failure")
+}
+
+PROCEDURE(rx_noraw)
+{
+    if (NUM_ARGS != 0) RETURNSIGNAL(SIGNAL_INVALID_ARGUMENTS, "No arguments expected")
+    if (noraw() == ERR) RETURNSIGNAL(SIGNAL_FAILURE, "ncurses noraw() failure")
 }
 
 /**
@@ -1522,7 +1536,7 @@ PROCEDURE(rx_timeout)
  */
 PROCEDURE(rx_wgetch)
 {
-    char character[15]; // utf8 character buffer
+    char character[32]; // UTF-8 scalar or named key, including [SPECIAL-XXXXXXXX]
     int rc;
     WINDOW *win;
     // Check for the correct number of arguments
@@ -1985,6 +1999,8 @@ ADDPROC(rx_getch,       "rxcurses.getch",       "b",      ".string",  "");
 ADDPROC(rx_getmaxyx,    "rxcurses.getmaxyx",    "b",      ".void",    "window=.int,expose y=.int,expose x=.int");
 ADDPROC(rx_getyx,       "rxcurses.getyx",       "b",      ".void",    "window=.int,expose y=.int,expose x=.int");
 ADDPROC(rx_echo,        "rxcurses.echo",        "b",      ".void",    "");
+ADDPROC(rx_raw,         "rxcurses.raw",         "b",      ".void",    "");
+ADDPROC(rx_noraw,       "rxcurses.noraw",       "b",      ".void",    "");
 ADDPROC(rx_noecho,      "rxcurses.noecho",      "b",      ".void",    "");
 ADDPROC(rx_init_color,  "rxcurses.init_color",  "b",      ".void",    "color=.string,r=.int,g=.int,b=.int");
 ADDPROC(rx_init_pair,   "rxcurses.init_pair",   "b",      ".void",    "pair=.int,fg=.string,bg=.string");
