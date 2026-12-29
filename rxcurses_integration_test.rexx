@@ -1,17 +1,13 @@
-/* rxcurses integration test program                                         */
-/* This program is used to test the integration of the rxcurses library with */
-/* cRexx. It only calls initscr() as this shows the integrartion and can     */
-/* be automated                                                              */
-options levelb  /* This is a rexx level b program */
+/* Verify that SAY reaches stdscr even without a physical terminal. */
+options levelb
 import rxcurses
 
-say "Curses integration test program"
-
-/* Initialise the curses library */
 screen = initscr()
-if screen = 0 then do
-    say "Error initialising ncurses"
-    exit 1
-end
-
+if screen = 0 then exit 1
+call redirectsay
+say "SAY redirected"
+y = 0
+x = 0
+call getyx screen, y, x
+if y = 0 & x = 0 then exit 1
 return 0

@@ -9,6 +9,8 @@
 #endif
 #include "crexxpa.h"    // crexx/pa - Plugin Architecture header file
 #include <ctype.h>
+#include <string.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <locale.h>
 
@@ -587,12 +589,23 @@ WINDOW* say_window = NULL;
 /*
  * Helper function that prints a string to window `say_window`
  */
+#ifdef SET_SAY_EXIT_BYTES
+static void print_to_window(const char *text, size_t length)
+{
+    if (say_window != NULL && length > 0) {
+        waddnstr(say_window, text, length > INT_MAX ? INT_MAX : (int)length);
+    }
+}
+#define REDIRECT_SAY() SET_SAY_EXIT_BYTES(print_to_window)
+#else
+#define REDIRECT_SAY() SET_SAY_EXIT(print_to_window)
 static void print_to_window(char* string)
 {
     if (say_window != NULL) {
         waddstr(say_window, string);
     }
 }
+#endif
 
 /**
  * @brief Adds a string to the screen
@@ -1343,7 +1356,7 @@ PROCEDURE(rx_redirectsay)
 
     // Set the return value
     say_window = stdscr;
-    SET_SAY_EXIT(print_to_window);
+    REDIRECT_SAY();
 }
 
 /**
@@ -1824,7 +1837,7 @@ PROCEDURE(rx_wredirectsay)
 
     // Set the return value
     say_window = (WINDOW*)GETINT(ARG(0));
-    SET_SAY_EXIT(print_to_window);
+    REDIRECT_SAY();
 }
 
 /**

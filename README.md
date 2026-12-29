@@ -8,13 +8,28 @@ This project is looking for a maintainer. If you are interested in maintaining t
 File name: `rxcurses.rxplugin`
 Namespace: `rxcurses`
 
+## Building with current cREXX
+
+Use the source and build trees corresponding to the `rxc`, `rxas` and
+`rxvme` on PATH. The RXPA interface has changed since the bundled header
+was written. Rebuild the plugin when changing runtime ABI.
+
+```sh
+cmake -S . -B build -DCREXX_SOURCE_DIR=/path/to/crexx -DCREXX_BUILD_DIR=/path/to/crexx-build
+cmake --build build
+(cd build && ctest --output-on-failure)
+```
+
+Omit both variables only for a runtime matching the legacy header in
+`rxpa/`. On macOS, the system ncurses library is sufficient.
+
 ## Demo
 To run the demo, make sure you have the plugin loaded in your project directory or where you have the crexx binaries.
 
 Build with the usual:
 ```
-rxc demo
-rxas demo
+rxc -i . demo.rexx
+rxas demo.rxas
 ```
 
 Run with:

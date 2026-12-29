@@ -1,7 +1,18 @@
 cmake_minimum_required(VERSION 3.10)
 project(rxcurses C)
 
-set(CMAKE_C_STANDARD 90)
+set(CMAKE_C_STANDARD 99)
+
+# RXPA is a runtime ABI. Use headers from the same build as rxc and rxvm.
+set(CREXX_SOURCE_DIR "" CACHE PATH "cREXX source tree for current RXPA")
+set(CREXX_BUILD_DIR "" CACHE PATH "Matching cREXX build with generated headers")
+if(CREXX_SOURCE_DIR OR CREXX_BUILD_DIR)
+    if(NOT EXISTS "${CREXX_SOURCE_DIR}/rxpa/crexxpa.h" OR
+       NOT EXISTS "${CREXX_BUILD_DIR}/generated/crexx_version.h")
+        message(FATAL_ERROR "Specify both CREXX_SOURCE_DIR and CREXX_BUILD_DIR")
+    endif()
+    include_directories(BEFORE "${CREXX_SOURCE_DIR}/rxpa" "${CREXX_BUILD_DIR}/generated")
+endif()
 
 # If Windows build the pdcurses library from the pdcurses source directory
 if(WIN32)
@@ -41,26 +52,15 @@ if(WIN32)
 else()
 
     # Else use the ncurses library
-    # Find the Curses package
-    find_package(Curses REQUIRED)
-
-    # Check if ncursesw was found
-    if(CURSES_LIBRARY MATCHES ".*cursesw.*")
-        message(STATUS "Found wide character version of ncurses: ${CURSES_LIBRARY}")
-        # Define USE_UTF8 to enable UTF-8 support
-        add_definitions(-DUSE_UTF8)
-    else()
-        # If it didn't find the wide version, you may need to manually specify it
-        find_library(CURSES_LIBRARY ncursesw REQUIRED)
-        if(CURSES_LIBRARY)
-            message(STATUS "Manually found ncursesw: ${CURSES_LIBRARY}")
-            # Define USE_UTF8 to enable UTF-8 support
-            add_definitions(-DUSE_UTF8)
-        else()
-            message(WARNING "ncursesw not found - UTF-8 support will be disabled")
-            # Don't define USE_UTF8
-        endif()
+    # FindCurses can select the system ncurses on macOS, where there
+    # need not be a separate libncursesw.
+    set(CURSES_NEED_NCURSES TRUE)
+    if(NOT APPLE)
+        set(CURSES_NEED_WIDE TRUE)
     endif()
+    find_package(Curses REQUIRED)
+    set(CURSES_LIBRARY ${CURSES_LIBRARIES})
+    set(CURSES_INCLUDE_DIR ${CURSES_INCLUDE_DIRS})
 endif()
 
 # Include the Curses headers
@@ -97,27 +97,17 @@ if(PDCURSES)
 
 endif()
 
-# Build Integration Test - Rexx
-add_custom_command(
-        COMMAND rxc -i \"${CMAKE_CURRENT_BINARY_DIR}\" -o rxcurses_integration_test \"${CMAKE_CURRENT_SOURCE_DIR}/rxcurses_integration_test\" && rxas rxcurses_integration_test
-        DEPENDS curses ${CMAKE_CURRENT_SOURCE_DIR}/rxcurses_integration_test.rexx
-        OUTPUT rxcurses_integration_test.rxbin
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-)
-add_custom_target(rxcurses_integration_test ALL
-        DEPENDS rxcurses_integration_test.rxbin
-)
-
-# Build Demonstrator
-add_custom_command(
-        COMMAND rxc -i \"${CMAKE_CURRENT_BINARY_DIR}\" -o demo \"${CMAKE_CURRENT_SOURCE_DIR}/demo\"  && rxas demo
-        DEPENDS curses ${CMAKE_CURRENT_SOURCE_DIR}/demo.rexx
-        OUTPUT demo.rxbin
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-)
-add_custom_target(demo ALL
-        DEPENDS demo.rxbin
-)
+# Compile with the exact source and assembly names required by current cREXX.
+foreach(program IN ITEMS rxcurses_integration_test demo)
+    add_custom_command(
+        OUTPUT ${program}.rxbin
+        COMMAND rxc -i "${CMAKE_CURRENT_BINARY_DIR}" -o ${program}.rxas "${CMAKE_CURRENT_SOURCE_DIR}/${program}.rexx"
+        COMMAND rxas ${program}.rxas
+        DEPENDS curses "${CMAKE_CURRENT_SOURCE_DIR}/${program}.rexx"
+        VERBATIM
+    )
+    add_custom_target(${program} ALL DEPENDS ${program}.rxbin)
+endforeach()
 
 # Enable testing functionality
 enable_testing()

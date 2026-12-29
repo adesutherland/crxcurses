@@ -237,6 +237,7 @@ read_file: procedure = .void expose filecontents filelength
     /* Truncate the filecontents array */
     /* CLEAR filecontents */ /* This is not implemented yet */
 
+    i = 1
     do i = 1 to 100 while lines(filename)
         filecontents.i = linein(filename)
     end
